@@ -1,0 +1,16 @@
+﻿@{
+    ViewData["Title"] = "Privacy Policy";
+}
+<h1>@ViewData["Title"]</h1>
+
+<p>Use this page to detail your site's privacy policy.</p>
+<div class="card shadow-sm p-4 mt-4">
+    <h4>Test Document Ingestion</h4>
+    <form asp-controller="Documents" asp-action="Upload" asp-route-projectId="1" method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label for="file" class="form-label">Select PDF or Text File</label>
+            <input type="file" class="form-control" id="file" name="file" accept=".pdf,.txt" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Upload & Chunk</button>
+    </form>
+</div>

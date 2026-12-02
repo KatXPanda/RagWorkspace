@@ -1,0 +1,28 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - RagWorkspace</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/RagWorkspace.styles.css" asp-append-version="true" />
+</head>
+<body>
+    @if (!(ViewData["HideGlobalHeader"] as bool? ?? false))
+    {
+    <header class="border-bottom bg-white px-3 py-2 d-flex justify-content-end gap-2">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            @if (User.IsInRole("Admin")) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Admin" asp-action="Index"><i class="bi bi-shield-lock"></i> Admin</a> }
+        }
+        else { <a class="btn btn-sm btn-outline-secondary" asp-controller="Account" asp-action="Login"><i class="bi bi-person"></i> Log in</a> }
+    </header>
+    }
+    <main role="main">@RenderBody()</main>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

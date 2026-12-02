@@ -1,0 +1,218 @@
+﻿@model RagWorkspace.Models.WorkspaceViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Workspace";
+    var workspaceDocumentsJson = JsonSerializer.Serialize(Model.Projects.ToDictionary(
+        project => project.Id.ToString(),
+        project => project.Documents.Select(document => new
+        {
+            id = document.Id,
+            fileName = document.FileName,
+            uploadedAtUtc = document.UploadedAtUtc
+        })));
+    var workspaceConfigJson = JsonSerializer.Serialize(new
+    {
+        userId = Model.DefaultUserId,
+        documents = JsonSerializer.Deserialize<JsonElement>(workspaceDocumentsJson)
+    });
+}
+
+<div class="workspace-shell" id="workspaceShell">
+    <aside class="workspace-sidebar d-flex flex-column h-100">
+        <div class="sidebar-scroll-area flex-grow-1">
+            <div class="sidebar-topline">
+            <div class="brand-line"><button id="sidebarToggle" type="button" class="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true"><i class="bi bi-layout-sidebar"></i></button><span class="brand-mark" aria-hidden="true"><i class="bi bi-diamond"></i></span><span class="sidebar-title">RagWorkspace</span></div>
+            <button id="newWorkspaceButton" type="button" class="new-workspace-button"><i class="bi bi-plus-circle"></i><span class="new-workspace-label">New workspace</span></button>
+            </div>
+<div class="modal fade" id="workspaceNameModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="workspaceNameForm"><div class="modal-header"><h5 class="modal-title">New workspace</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><label class="form-label" for="workspaceNameInput">Workspace name</label><input id="workspaceNameInput" class="form-control" required maxlength="200" /></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Create</button></div></form></div></div>
+</div>
+            <nav id="projectList" class="workspace-list" aria-label="Workspaces">
+            @foreach (var project in Model.Projects)
+            {
+                <div class="workspace-row" data-project-id="@project.Id" data-project-name="@project.Name" data-role="@project.Role">
+                    <button type="button" class="workspace-item"><i class="bi bi-folder2-open"></i> @project.Name</button>
+                    @if (project.Role != "Owner") { <span class="role-badge">Shared · @project.Role</span> }
+                    <button type="button" class="workspace-delete" title="Delete workspace" aria-label="Delete @project.Name" data-project-id="@project.Id"><i class="bi bi-trash3"></i></button>
+                </div>
+
+            }
+            @if (Model.Projects.Count == 0)
+            {
+                <div class="empty-sidebar">No workspaces yet.</div>
+            }
+            </nav>
+        </div>
+        <div class="sidebar-footer mt-auto">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="sidebar-logout" type="submit"><i class="bi bi-box-arrow-right"></i><span class="sidebar-logout-label">Log out</span></button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="workspace-main">
+        <header class="workspace-header">
+            <div class="header-title-wrap">
+                <h1 id="activeWorkspaceTitle">Select a workspace</h1>
+                <span id="activeWorkspaceStatus">Ready</span>
+            </div>
+            <div class="header-actions">
+                <button id="shareButton" type="button" class="documents-button" disabled><i class="bi bi-person-plus"></i> Share</button>
+                <button id="activityButton" type="button" class="documents-button" disabled><i class="bi bi-clock-history"></i> Activity</button>
+                <button id="documentsButton" type="button" class="documents-button" disabled aria-haspopup="dialog" aria-controls="documentsModal"><i class="bi bi-files"></i> Documents (0)</button>
+                <span id="activeWorkspaceId" class="workspace-id"></span>
+            </div>
+
+<div class="modal fade" id="citationModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="citationTitle">Citation evidence</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div id="citationMeta" class="text-muted small mb-3"></div><pre id="citationText" class="citation-evidence"></pre></div></div></div></div>
+<div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="shareForm"><div class="modal-header"><h5 class="modal-title">Share workspace</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><label class="form-label" for="shareEmail">Registered user email</label><input id="shareEmail" type="email" class="form-control mb-3" required><label class="form-label" for="shareRole">Role</label><select id="shareRole" class="form-select"><option>Viewer</option><option>Contributor</option></select></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Share</button></div></form></div></div></div>
+<div class="modal fade" id="activityModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Workspace activity</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div id="activityList" class="list-group list-group-flush"></div></div></div></div></div>
+        </header>
+
+        <div id="pageAlert" class="status-toast" role="status" aria-live="polite"></div>
+        <section id="chatMessages" class="chat-stream" aria-live="polite">
+            <div class="empty-chat">Select a workspace to begin.</div>
+        </section>
+
+        <footer class="composer-wrap">
+            <div class="composer-column">
+                <form id="chatForm" class="composer">
+                    <button id="uploadButton" type="button" class="composer-plus" title="Upload a PDF or TXT document" aria-label="Upload document"><i class="bi bi-plus-lg"></i></button>
+                    <input id="file" name="file" type="file" accept=".pdf,.txt" hidden />
+                    <input id="projectId" name="projectId" type="hidden" />
+                    <input id="workspaceTitle" name="workspaceTitle" type="hidden" />
+                    <input id="chatQuestion" class="composer-input" type="text" placeholder="Ask a question about your documents..." autocomplete="off" />
+                    <button id="chatButton" type="submit" class="send-button" aria-label="Send message"><i class="bi bi-send"></i></button>
+                </form>
+                <p class="composer-caption">Retrieval-augmented document workspace</p>
+            </div>
+        </footer>
+    </main>
+</div>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="confirmModalTitle">Confirm action</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body" id="confirmModalMessage"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-danger" id="confirmModalAccept">Delete</button></div></div></div>
+</div>
+
+<div id="documentsModal" class="documents-modal" role="dialog" aria-modal="true" aria-labelledby="documentsModalTitle" hidden>
+    <div class="documents-backdrop" data-close-documents></div>
+    <section class="documents-panel">
+        <header class="documents-panel-header">
+            <div><h2 id="documentsModalTitle">Documents</h2><p id="documentsModalSubtitle">Select a workspace to inspect its files.</p></div>
+            <button type="button" class="modal-close" data-close-documents aria-label="Close documents">×</button>
+        </header>
+        <div id="documentsList" class="documents-list"></div>
+    </section>
+</div>
+
+<script id="workspaceConfigJson" type="application/json">@Html.Raw(workspaceConfigJson)</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="~/js/workspace.js" asp-append-version="true"></script>
+
+<style>
+:root {
+    --canvas: #ffffff;
+    --page: #f8fafc;
+    --sidebar: #f4f6f9;
+    --pill: #eef2f6;
+    --ink: #0f172a;
+    --ink-soft: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --cyan: #00b4f0;
+}
+
+html, body { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; background: var(--page); color: var(--ink); }
+body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.workspace-shell { display: flex; width: 100vw; height: calc(100dvh - 48px); min-height: 0; overflow: hidden; background: var(--canvas); color: var(--ink); }
+.workspace-sidebar { display: flex; flex: 0 0 260px; flex-direction: column; width: 260px; min-width: 260px; height: 100%; box-sizing: border-box; overflow: hidden; background: var(--sidebar); border-right: 1px solid var(--border); padding: 20px 14px; transition: flex-basis .2s ease, width .2s ease, min-width .2s ease, padding .2s ease; }
+.sidebar-scroll-area { min-height: 0; overflow-y: auto; }
+.sidebar-topline { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; margin-bottom: 4px; }
+.brand-line { display: flex; align-items: center; gap: 9px; min-height: 30px; }
+.brand-mark { color: var(--cyan); font-size: 1.35rem; }
+.sidebar-title { color: var(--ink); font-size: .95rem; font-weight: 650; letter-spacing: .02em; }
+.sidebar-toggle, .new-workspace-button, .workspace-delete, .documents-button, .document-remove, .modal-close { cursor: pointer; }
+.sidebar-toggle { width: 29px; height: 29px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--pill); color: var(--ink); font-size: 1.25rem; line-height: 1; }
+.sidebar-toggle:hover, .new-workspace-button:hover, .documents-button:not(:disabled):hover, .document-remove:hover { border-color: var(--cyan); color: var(--cyan); }
+.new-workspace-button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--pill); color: var(--ink-soft); text-align: left; }
+.new-workspace-icon { color: var(--cyan); font-size: 1.1rem; }
+.workspace-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sidebar-footer { flex: 0 0 auto; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.sidebar-footer form { margin: 0; }
+.sidebar-logout { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
+.sidebar-logout:hover { border-color: var(--border); background: var(--pill); color: var(--ink); }
+.workspace-row { display: flex; align-items: center; width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; }
+.workspace-row:hover, .workspace-row.active { background: var(--pill); border-color: var(--border); }
+.role-badge { flex: 0 0 auto; margin-right: 8px; color: var(--muted); font-size: .68rem; white-space: nowrap; }
+.workspace-item { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 5px 8px; border: 0; background: transparent; color: var(--ink-soft); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.workspace-delete { flex: 0 0 auto; padding: 7px 10px; border: 0; background: transparent; color: var(--muted); font-size: 1.15rem; line-height: 1; opacity: 0; }
+.workspace-row:hover .workspace-delete, .workspace-delete:focus { opacity: 1; }
+.empty-sidebar { padding: 10px 9px; color: var(--muted); font-size: .85rem; }
+.workspace-main { display: flex; flex: 1 1 auto; flex-direction: column; width: auto; height: 100%; min-width: 0; min-height: 0; overflow: hidden; background: var(--canvas); }
+.workspace-header { display: flex; flex: 0 0 70px; align-items: center; justify-content: space-between; gap: 18px; min-width: 0; box-sizing: border-box; padding: 0 28px; background: var(--canvas); }
+.header-title-wrap { min-width: 0; }
+.workspace-header h1 { margin: 0; overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-header span, .message-meta, .document-meta { color: var(--muted); font-size: .75rem; }
+.header-actions { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.workspace-id { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.documents-button { padding: 8px 11px; border: 1px solid var(--border); border-radius: 5px; background: var(--pill); color: var(--ink-soft); font-size: .8rem; }
+.documents-button:disabled { cursor: not-allowed; opacity: .5; }
+.status-toast { position: fixed; top: 82px; right: 24px; z-index: 30; max-width: 360px; padding: 9px 13px; border: 1px solid var(--border); border-radius: 5px; background: var(--canvas); color: var(--ink); font-size: .82rem; opacity: 0; pointer-events: none; transform: translateY(-5px); transition: opacity .15s, transform .15s; }
+.status-toast.show { opacity: 1; transform: translateY(0); }
+.status-toast.error { border-color: var(--cyan); }
+.chat-stream { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-behavior: smooth; padding: 36px 20px; background: var(--canvas); }
+.chat-column { width: 100%; max-width: 800px; margin: 0 auto; }
+.empty-chat { margin-top: 20vh; color: var(--muted); text-align: center; }
+.chat-bubble { margin: 0 auto 20px; color: var(--ink-soft); }
+.chat-user { width: min(70%, 560px); margin-left: auto; }
+.chat-assistant { width: 100%; margin-right: auto; }
+.message-card { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; line-height: 1.7; white-space: pre-wrap; }
+.chat-user .message-card { padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--pill); color: var(--ink); line-height: 1.5; }
+.chat-assistant .message-card { background: transparent; border: none; box-shadow: none; }
+.searching { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.cyan-spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--cyan); border-radius: 50%; animation: spin .7s linear infinite; }
+@@keyframes spin { to { transform: rotate(360deg); } }
+.citation-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.citation { padding: 4px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--page); color: #008fbd; font-size: .72rem; cursor: pointer; }
+.citation-evidence { max-height: 420px; overflow: auto; padding: 14px; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 8px; background: var(--page); color: var(--ink-soft); font: inherit; line-height: 1.6; }
+.citation-quote { display: none; margin-top: 6px; padding: 8px; border-left: 1px solid var(--cyan); color: var(--muted); font-size: .75rem; }
+.citation.open .citation-quote { display: block; }
+.composer-wrap { position: relative; z-index: 5; flex: 0 0 auto; padding: 15px max(20px, calc((100% - 820px) / 2)) max(15px, env(safe-area-inset-bottom)); background: var(--canvas); }
+.composer-column { width: 100%; max-width: 820px; margin: 0 auto; }
+.composer { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 28px; background: var(--pill); }
+.composer-plus, .send-button { width: 32px; height: 32px; min-width: 32px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--canvas); color: var(--ink); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.composer-plus:hover { border-color: var(--cyan); color: var(--cyan); }
+.composer-input { flex: 1 1 auto; min-width: 0; min-height: 32px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: .95rem; cursor: text; }
+.composer-input::placeholder { color: var(--muted); }
+.composer-caption { margin: 6px 0 0; color: var(--muted); font-size: .75rem; text-align: center; }
+.send-button { border-color: var(--cyan); background: var(--cyan); color: var(--ink); font-weight: 700; }
+.send-button:disabled { cursor: wait; opacity: .5; }
+.documents-modal[hidden] { display: none; }
+.documents-modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: flex-end; overflow: hidden; }
+.documents-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .22); }
+.documents-panel { position: relative; width: min(440px, calc(100vw - 28px)); max-height: calc(100vh - 40px); margin: 20px; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: var(--canvas); box-shadow: 0 12px 35px rgba(15, 23, 42, .16); }
+.documents-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px; border-bottom: 1px solid var(--border); }
+.documents-panel-header h2 { margin: 0; color: var(--ink); font-size: 1rem; }
+.documents-panel-header p { margin: 5px 0 0; color: var(--muted); font-size: .78rem; }
+.modal-close { border: 0; background: transparent; color: var(--muted); font-size: 1.4rem; line-height: 1; }
+.documents-list { max-height: calc(100vh - 145px); overflow-y: auto; padding: 10px; }
+.document-manager-row { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--border); }
+.document-info { flex: 1; min-width: 0; }
+.document-name { overflow: hidden; color: var(--ink); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+.document-remove { padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--muted); font-size: .75rem; }
+.documents-empty { padding: 30px 12px; color: var(--muted); font-size: .85rem; text-align: center; }
+.workspace-shell.sidebar-collapsed .workspace-sidebar { flex-basis: 64px; width: 64px; min-width: 64px; padding-right: 10px; padding-left: 10px; }
+.sidebar-collapsed .sidebar-title, .sidebar-collapsed .new-workspace-label { display: none; }
+.sidebar-collapsed .sidebar-logout-label { display: none; }
+.sidebar-collapsed .brand-line { justify-content: center; }
+.sidebar-collapsed .new-workspace-button { justify-content: center; padding-right: 8px; padding-left: 8px; }
+.sidebar-collapsed .sidebar-toggle { transform: rotate(180deg); }
+@@media (max-width: 700px) {
+    .workspace-sidebar { flex-basis: 230px; width: 230px; min-width: 230px; }
+    .workspace-shell.sidebar-collapsed .workspace-sidebar { flex-basis: 0; width: 0; min-width: 0; padding-right: 0; padding-left: 0; border-right: 0; overflow: hidden; }
+    .workspace-shell.sidebar-collapsed .sidebar-topline, .workspace-shell.sidebar-collapsed .workspace-list, .workspace-shell.sidebar-collapsed .sidebar-footer { opacity: 0; }
+    .workspace-header { padding: 0 16px; }
+    .workspace-id { display: none; }
+    .chat-user { width: min(70%, 560px); }
+}
+</style>

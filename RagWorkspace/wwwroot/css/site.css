@@ -1,0 +1,76 @@
+html {
+  font-size: 14px;
+  height: 100%;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+.landing-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 58%, #eaf9ff 100%);
+  color: #0f172a;
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.landing-brand {
+  color: #0f172a;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: .02em;
+}
+
+.landing-brand i,
+.landing-kicker,
+.landing-card i { color: #00b4f0; }
+
+.landing-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
+  align-items: center;
+  gap: clamp(2rem, 8vw, 8rem);
+  min-height: calc(100vh - 76px);
+  padding-top: 3rem;
+  padding-bottom: 5rem;
+}
+
+.landing-kicker { font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.landing-copy h1 { max-width: 760px; margin: 1rem 0; font-size: clamp(2.5rem, 6vw, 5.4rem); line-height: 1.02; letter-spacing: -.045em; }
+.landing-copy p { max-width: 620px; color: #64748b; font-size: 1.12rem; line-height: 1.7; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.landing-card { display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 18px; background: rgba(255,255,255,.82); box-shadow: 0 24px 60px rgba(15,23,42,.08); }
+.landing-card div { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 12px; background: #f8fafc; font-weight: 600; }
+.landing-card i { font-size: 1.25rem; }
+
+@media (max-width: 768px) {
+  .landing-content { grid-template-columns: 1fr; min-height: auto; padding-top: 5rem; }
+  .landing-copy h1 { font-size: clamp(2.5rem, 13vw, 4rem); }
+}
+
+.form-floating > .form-control-plaintext::placeholder,
+.form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder,
+.form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}}

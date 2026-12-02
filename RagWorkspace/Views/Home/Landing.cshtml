@@ -1,0 +1,29 @@
+@{ ViewData["Title"] = "Welcome"; ViewData["HideGlobalHeader"] = true; }
+
+<section class="landing-page">
+    <nav class="landing-nav container-fluid px-4 py-3">
+        <a class="landing-brand" asp-controller="Home" asp-action="Index"><i class="bi bi-diamond"></i> RagWorkspace</a>
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="/Account/Login"><i class="bi bi-box-arrow-in-right"></i> Log in</a>
+            <a class="btn btn-sm btn-primary" href="/Account/Register"><i class="bi bi-person-plus"></i> Register</a>
+        </div>
+    </nav>
+    <main class="landing-content container">
+        <div class="landing-copy">
+            <span class="landing-kicker"><i class="bi bi-stars"></i> Retrieval-augmented document workspace</span>
+            <h1>Understand your documents with answers grounded in your own knowledge.</h1>
+            <p>RagWorkspace combines document upload, search, retrieval, and chat in one focused workspace. Add PDFs or text files, keep projects organized, and ask questions with responses connected to the content you provided.</p>
+            <div class="landing-actions">
+                <a class="btn btn-primary btn-lg" href="/Account/Register"><i class="bi bi-person-plus"></i> Create your account</a>
+                <a class="btn btn-light btn-lg" href="/Account/Login"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>
+            </div>
+        </div>
+        <div class="landing-card" aria-label="RagWorkspace capabilities">
+            <div><i class="bi bi-folder2-open"></i><span>Organize work by workspace</span></div>
+            <div><i class="bi bi-file-earmark-text"></i><span>Upload and index documents</span></div>
+            <div><i class="bi bi-search"></i><span>Retrieve relevant passages</span></div>
+            <div><i class="bi bi-chat-dots"></i><span>Ask questions in context</span></div>
+            <div><i class="bi bi-shield-check"></i><span>Keep access user-scoped</span></div>
+        </div>
+    </main>
+</section>
